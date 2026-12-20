@@ -8249,33 +8249,32 @@ function drawDynamic() {
       o.w = Math.max(46, Math.ceil(tw) + 6); o.r.setAttribute('width', o.w); o.t.setAttribute('x', o.w / 2); o.top.setAttribute('x', o.w / 2);
       o.botTxt = null; o.ckey = null;
     }
-    // 併結している列車が前にいるとき（上りの はやぶさ＋こまち は こまち が先頭）は、その分うしろへずらす
-    const fr = o.cfw || 0;
-    const bx = x + (tr.dir === 'E' ? -o.w - fr : fr), by = y - 7;
-    o.g.setAttribute('transform', `translate(${bx.toFixed(1)} ${by.toFixed(1)})`);
-    // 併結している列車（こまち・つばさなど）は、うしろ側に並べて表示する
+    // 併結している列車（こまち・つばさなど）は、列車名を縦に2段で出す（線路を横に長くふさがないように）。進む向きの前にいる列車を上の段にする
     const cpl = !tr.deadhead && tr.cpl ? tr.cpl : '';
     let cop = '';
     if (cpl) { cop = tr.cplOp; if (!cop) { const se = tr.sched.find(x => x.split && !x.splitDone); cop = se && se.split.inst ? se.split.inst.op : tr.op; } if (!R.OPS[cop]) cop = tr.op; }
     const front = cfr;
     const ckey = cpl + '|' + cop + '|' + tr.dir + '|' + front;
     if (o.ckey !== ckey) {
-      o.ckey = ckey; o.cfw = 0; o.botTxt = null;
-      if (!cpl) o.cg.setAttribute('display', 'none');
+      o.ckey = ckey; o.botTxt = null;
+      o.W2 = o.w; o.rowMain = 0;
+      if (!cpl) { o.cg.setAttribute('display', 'none'); o.stack = false; }
       else {
-        o.cg.removeAttribute('display'); o.ct.textContent = front ? (tr.dir === 'W' ? '◀' : '') + cpl + (tr.dir === 'E' ? '▶' : '') : cpl;
+        o.cg.removeAttribute('display'); o.stack = true;
+        o.ct.textContent = front ? (tr.dir === 'W' ? '◀' : '') + cpl + (tr.dir === 'E' ? '▶' : '') : cpl;
         let tw = 40; try { tw = o.ct.getComputedTextLength(); } catch (e) {}
-        const cw = Math.max(46, Math.ceil(tw) + 6);
-        // うしろ：進む向きの反対側に並べる／前：進む向きの側に並べる
-        const behindX = tr.dir === 'E' ? -cw - 2 : o.w + 2, aheadX = tr.dir === 'E' ? o.w + 2 : -cw - 2;
-        const cx = front ? aheadX : behindX;
-        if (front) o.cfw = cw + 2;
-        o.cr.setAttribute('x', cx); o.cr.setAttribute('width', cw); o.cr.setAttribute('fill', R.OPS[cop].color);
-        o.ct.setAttribute('x', cx + cw / 2);
+        o.W2 = Math.max(o.w, Math.ceil(tw) + 6);
+        o.rowMain = front ? 15 : 0;
+        const rowC = front ? 0 : 15;
+        o.cr.setAttribute('x', 0); o.cr.setAttribute('y', rowC); o.cr.setAttribute('width', o.W2); o.cr.setAttribute('fill', R.OPS[cop].color);
+        o.ct.setAttribute('x', o.W2 / 2); o.ct.setAttribute('y', rowC + 10.5);
       }
-      const bx2 = x + (tr.dir === 'E' ? -o.w - (o.cfw || 0) : (o.cfw || 0));
-      o.g.setAttribute('transform', `translate(${bx2.toFixed(1)} ${by.toFixed(1)})`);
+      o.r.setAttribute('width', o.W2); o.r.setAttribute('y', o.rowMain);
+      o.t.setAttribute('x', o.W2 / 2); o.t.setAttribute('y', o.rowMain + 10.5); o.top.setAttribute('x', o.W2 / 2);
+      o.bot.setAttribute('y', o.rowMain); o.botT.setAttribute('y', o.rowMain + 10.5);
     }
+    const bx = x + (tr.dir === 'E' ? -o.W2 : 0), by = y - (o.stack ? 14.5 : 7);
+    o.g.setAttribute('transform', `translate(${bx.toFixed(1)} ${by.toFixed(1)})`);
     const dl = R.trainDelay(st, tr);
     const topTxt = tr.haltUntil > st.t ? '点検中' : tr.hold ? '抑止' : '';
     if (o.topTxt !== topTxt) { o.topTxt = topTxt; o.top.textContent = topTxt; o.top.setAttribute('fill', tr.hold ? '#ffc41f' : '#ff8a7a'); }
@@ -8284,7 +8283,7 @@ function drawDynamic() {
       o.botTxt = botTxt; o.botT.textContent = botTxt;
       const w = botTxt ? botTxt.length * 7 + 6 : 0;
       o.bot.setAttribute('width', w); o.bot.setAttribute('fill', dl >= 300 ? '#ff4a3d' : '#ff8a1f');
-      const ah = o.cfw || 0; o.bot.setAttribute('x', tr.dir === 'E' ? o.w + 1 + ah : -w - 1 - ah); o.botT.setAttribute('x', tr.dir === 'E' ? o.w + 4 + ah : -w + 2 - ah);
+      o.bot.setAttribute('x', tr.dir === 'E' ? o.W2 + 1 : -w - 1); o.botT.setAttribute('x', tr.dir === 'E' ? o.W2 + 4 : -w + 2);
     }
   }
   for (const id in trainEls) if (!alive.has(id)) { trainEls[id].g.remove(); delete trainEls[id]; }
